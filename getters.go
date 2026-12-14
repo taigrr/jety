@@ -13,6 +13,9 @@ func envKeyForPath(key string) string {
 }
 
 func cloneMap(input map[string]any) map[string]any {
+	if input == nil {
+		return nil
+	}
 	cloned := make(map[string]any, len(input))
 	for key, value := range input {
 		cloned[key] = cloneValue(value)
@@ -25,6 +28,9 @@ func cloneValue(value any) any {
 	case map[string]any:
 		return cloneMap(typed)
 	case []any:
+		if typed == nil {
+			return typed
+		}
 		cloned := make([]any, len(typed))
 		for i, item := range typed {
 			cloned[i] = cloneValue(item)
