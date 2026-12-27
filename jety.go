@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -301,8 +302,19 @@ func readFile(filename string, fileType configType) (map[string]any, error) {
 		err := yaml.NewDecoder(f).Decode(&fileData)
 		return fileData, err
 	case ConfigTypeJSON:
-		err := json.NewDecoder(f).Decode(&fileData)
-		return fileData, err
+		decoder := json.NewDecoder(f)
+		if err := decoder.Decode(&fileData); err != nil {
+			return nil, err
+		}
+		// A config file must contain exactly one JSON value.
+		var trailing json.RawMessage
+		if err := decoder.Decode(&trailing); err != io.EOF {
+			if err != nil {
+				return nil, fmt.Errorf("invalid trailing JSON data: %w", err)
+			}
+			return nil, errors.New("unexpected additional JSON value")
+		}
+		return fileData, nil
 	default:
 		return nil, fmt.Errorf("config type %s not supported", fileType)
 	}
